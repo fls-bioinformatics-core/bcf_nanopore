@@ -95,7 +95,8 @@ class NanoporeQC(Pipeline):
                 self.params.fastq_screen_conf_file,
                 subset=self.params.fastq_subset,
                 nthreads=self.params.nthreads,
-                aligner="minimap2")
+                aligner="minimap2",
+                aligner_opts="-x map-ont")
             self.add_task(run_fastq_screen,
                           runner=self.runners["fastq_screen"])
             self.params["fastq_screen_out_dir"] = \
