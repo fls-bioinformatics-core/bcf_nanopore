@@ -237,10 +237,13 @@ class FastqScreen(PipelineTask):
         use (defaults to number of slots set in runner)
       aligner (str): aligner to use, either "bowtie" or
         "minimap2" (default is "minimap2")
+      aligner_opts (str): additional options to pass to
+        the aligner via the appropriate Fastq_screen option
     """
 
     def init(self, fastqs, out_dir, conf_file, screen_name=None,
-             subset=None, nthreads=None, aligner="minimap2"):
+             subset=None, nthreads=None, aligner="minimap2",
+             aligner_opts=None):
         self.conda("fastq-screen=0.16.0",
                    "perl-gd")
         if aligner == "bowtie":
@@ -251,18 +254,20 @@ class FastqScreen(PipelineTask):
         elif aligner == "minimap2":
             self.conda("minimap2=2.30")
         else:
-            raise PipelineError(f"'{aligner}': unrecognised aligner")
+            raise PipelineError(f"'{aligner}': unrecognised/unsupporter aligner")
         # Location of outputs
         self.add_output("out_dir", Param(type="str"))
 
     def setup(self):
         # Fastqs
-        print(f"Fastqs: {self.args.fastqs}")
-        if not self.args.fastqs:
+        if self.args.fastqs:
+            fastqs = sorted(self.args.fastqs)
+            print("Fastqs:")
+            for fq in fastqs:
+                print(f"-- {fq}")
+        else:
             print("Nothing to do")
             return
-        else:
-            fastqs = sorted(self.args.fastqs)
         # Conf file
         print(f"Conf file = {self.args.conf_file}")
         if not os.path.isfile(self.args.conf_file):
@@ -273,6 +278,25 @@ class FastqScreen(PipelineTask):
             screen_name = str(self.args.screen_name)
         else:
             screen_name = os.path.basename(self.args.conf_file).split(".")[0]
+        # Aligner options
+        aligner_opts = ""
+        if self.args.aligner_opts is not None:
+            if self.args.aligner_opts == "bowtie":
+                aligner_opts = f'--bowtie="{self.args.aligner_opts}"'
+            if self.args.aligner == "minimap2":
+                aligner_opts = f'--minimap2="{self.args.aligner_opts}"'
+            print(f"Aligner options: {aligner_opts}")
+        # Threads
+        if self.args.nthreads:
+            nthreads = self.args.nthreads
+        else:
+            nthreads = self.runner_nslots
+        print(f"Threads = {nthreads}")
+        # Subset size
+        subset_option = ""
+        if self.args.subset is not None:
+            subset_option = "--subset %d" % self.args.subset
+            print(f"Subset = {subset_option}")
         # Set up the FastqScreen runs for each Fastq
         for fastq in fastqs:
             # Base name for Fastq file
@@ -293,15 +317,6 @@ class FastqScreen(PipelineTask):
             if outputs_exist:
                 print(f"...skipping {os.path.basename(fastq)}")
                 continue
-            # Set parameters
-            if self.args.nthreads:
-                nthreads = self.args.nthreads
-            else:
-                nthreads = self.runner_nslots
-            if self.args.subset is not None:
-                subset_option = "--subset %d" % self.args.subset
-            else:
-                subset_option = ""
             # Run FastqScreen
             self.add_cmd(
                 "Run FastqScreen '%s' on %s" % (screen_name,
@@ -311,7 +326,7 @@ class FastqScreen(PipelineTask):
                 WORKDIR=$(mktemp -d --tmpdir=. {name}.XXX)
                 # Run FastqScreen: {screen_name}
                 fastq_screen \\
-                    --aligner {aligner} \\
+                    --aligner {aligner} {aligner_opts} \\
                     --conf {fastq_screen_conf} \\
                     --threads {nthreads} {subset_option} \\
                     --outdir $WORKDIR --force \\
@@ -335,6 +350,7 @@ class FastqScreen(PipelineTask):
                            screen_name=screen_name,
                            fastq=fastq,
                            aligner=self.args.aligner,
+                           aligner_opts=aligner_opts,
                            out_dir=self.args.out_dir,
                            fastq_screen_conf=self.args.conf_file,
                            nthreads=nthreads,
