@@ -12,6 +12,7 @@ from bcf_nanopore.mock import MockNanoPlot
 from bcf_nanopore.mock import mock_fastq
 from auto_process_ngs.mock import MockSeqtk
 from auto_process_ngs.mock import MockFastqScreen
+from auto_process_ngs.mock import MockMultiQC
 
 
 # Polling interval for pipeline
@@ -53,6 +54,7 @@ class TestNanoporeQC(unittest.TestCase):
         MockSeqtk.create(os.path.join(self.bin, "seqtk"))
         MockFastqScreen.create(os.path.join(self.bin, "fastq_screen"))
         MockNanoPlot.create(os.path.join(self.bin, "NanoPlot"))
+        MockMultiQC.create(os.path.join(self.bin, "multiqc"))
         # Create mock Fastqs
         fqs = ["PBC321213_pass_barcode01_45678a10_5432b345_0.fastq.gz",
                "PBC321213_pass_barcode01_45678a10_5432b345_1.fastq.gz"]

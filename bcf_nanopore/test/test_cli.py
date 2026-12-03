@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from auto_process_ngs.mock import MockFastqScreen
 from auto_process_ngs.mock import MockSeqtk
+from auto_process_ngs.mock import MockMultiQC
 from bcf_nanopore.analysis import ProjectAnalysisDir
 from bcf_nanopore.analysis import ProjectInfo
 from bcf_nanopore.analysis import RunInfo
@@ -994,6 +995,7 @@ class TestQcCommand(unittest.TestCase):
         MockSeqtk.create(os.path.join(self.bin, "seqtk"))
         MockFastqScreen.create(os.path.join(self.bin, "fastq_screen"))
         MockNanoPlot.create(os.path.join(self.bin, "NanoPlot"))
+        MockMultiQC.create(os.path.join(self.bin, "multiqc"))
         out_dir = os.path.join(self.wd, "nanopore_qc")
         # Run the QC command
         status = cli_qc([project_dir], out_dir, self.fastq_screen_conf_file, ["nanoplot", "fastq_screen"],
@@ -1029,6 +1031,7 @@ class TestQcCommand(unittest.TestCase):
         MockSeqtk.create(os.path.join(self.bin, "seqtk"))
         MockFastqScreen.create(os.path.join(self.bin, "fastq_screen"))
         MockNanoPlot.create(os.path.join(self.bin, "NanoPlot"))
+        MockMultiQC.create(os.path.join(self.bin, "multiqc"))
         out_dir = os.path.join(self.wd, "nanopore_qc")
         # Run the QC command
         status = cli_qc(flowcell_dirs, out_dir, self.fastq_screen_conf_file, ["nanoplot", "fastq_screen"],
@@ -1043,6 +1046,7 @@ class TestQcCommand(unittest.TestCase):
         MockSeqtk.create(os.path.join(self.bin, "seqtk"))
         MockFastqScreen.create(os.path.join(self.bin, "fastq_screen"))
         MockNanoPlot.create(os.path.join(self.bin, "NanoPlot"))
+        MockMultiQC.create(os.path.join(self.bin, "multiqc"))
         # Create mock Fastqs
         fqs = ["PBC321213_pass_barcode01_45678a10_5432b345_0.fastq.gz",
                "PBC321213_pass_barcode01_45678a10_5432b345_1.fastq.gz"]
@@ -1076,6 +1080,7 @@ class TestQcCommand(unittest.TestCase):
         MockSeqtk.create(os.path.join(self.bin, "seqtk"))
         MockFastqScreen.create(os.path.join(self.bin, "fastq_screen"))
         MockNanoPlot.create(os.path.join(self.bin, "NanoPlot"))
+        MockMultiQC.create(os.path.join(self.bin, "multiqc"))
         out_dir = os.path.join(self.wd, "nanopore_qc")
         # QC command raises an exception
         self.assertRaises(Exception,

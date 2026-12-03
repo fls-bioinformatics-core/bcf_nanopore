@@ -24,6 +24,7 @@ from .tasks import FilterFastqs
 from .tasks import MergeFastqs
 from .tasks import FastqScreen
 from .tasks import NanoPlot
+from .tasks import MultiQC
 from .tasks import Report
 from auto_process_ngs.pipeliner import Pipeline
 from auto_process_ngs.pipeliner import PipelineFailure
@@ -87,6 +88,11 @@ class NanoporeQC(Pipeline):
             make_dirs.output.merged_fastqs)
         self.add_task(merge_fastqs)
 
+        multiqc = MultiQC(
+            "Run MultiQC",
+            self.params.out_dir)
+        self.add_task(multiqc)
+
         make_report = Report(
             "Make HTML report",
             self.params.out_dir,
@@ -124,7 +130,7 @@ class NanoporeQC(Pipeline):
                 run_nanoplot.output.out_dir
             reporting_tasks.append(run_nanoplot)
 
-        for task in [make_report]:
+        for task in [multiqc, make_report]:
             task.requires(*reporting_tasks)
 
     def run(self, fastqs, fastq_screen_conf_file, out_dir,

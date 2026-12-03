@@ -450,6 +450,41 @@ class NanoPlot(PipelineTask):
         self.output.out_dir.set(self.args.out_dir)
 
 
+class MultiQC(PipelineTask):
+    """
+    Run MultiQC on the outputs from the pipeline
+
+    Arguments:
+      out_dir (str): top-level output directory
+    """
+
+    def init(self, out_dir):
+        self.conda("multiqc=1.35")
+
+    def setup(self):
+        # Set title
+        title = os.path.basename(self.args.out_dir)
+        # Run MultiQC
+        self.add_cmd("Run MultiQC",
+                     """
+                     # Make config for MultiQC to detect
+                     # outputs from FastqScreen
+                     cat << EOF > multiqc_config.yml
+                     sp:
+                       fastq_screen:
+                         fn: "*fastq_screen*.txt"
+                     EOF
+                     # Run MultiQC
+                     multiqc {out_dir} \\
+                       -dd 1 \\
+                       --title "{title}" \\
+                       --outdir {out_dir} \\
+                       --no-data-dir \\
+                       --force
+                     """.format(out_dir=self.args.out_dir,
+                                title=title))
+
+
 class Report(PipelineFunctionTask):
     """
     Create a HTML report
