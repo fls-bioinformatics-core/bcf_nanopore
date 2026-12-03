@@ -87,6 +87,14 @@ class NanoporeQC(Pipeline):
             make_dirs.output.merged_fastqs)
         self.add_task(merge_fastqs)
 
+        make_report = Report(
+            "Make HTML report",
+            self.params.out_dir,
+            project_dir=self.params.project_dir)
+        self.add_task(make_report, requires=(multiqc,))
+
+        reporting_tasks = [get_read_counts]
+
         if "fastq_screen" in modules:
             run_fastq_screen = FastqScreen(
                 "Run FastqScreen",
@@ -101,6 +109,7 @@ class NanoporeQC(Pipeline):
                           runner=self.runners["fastq_screen"])
             self.params["fastq_screen_out_dir"] = \
                 run_fastq_screen.output.out_dir
+            reporting_tasks.append(run_fastq_screen)
 
         if "nanoplot" in modules:
             run_nanoplot = NanoPlot(
@@ -113,15 +122,10 @@ class NanoporeQC(Pipeline):
                           runner=self.runners["nanoplot"])
             self.params["nanoplot_out_dir"] = \
                 run_nanoplot.output.out_dir
+            reporting_tasks.append(run_nanoplot)
 
-        make_report = Report(
-            "Make HTML report",
-            self.params.out_dir,
-            project_dir=self.params.project_dir,
-            fastq_screen=self.params.fastq_screen_out_dir,
-            nanoplot=self.params.nanoplot_out_dir,
-            read_counts=self.params.read_counts_out_dir)
-        self.add_task(make_report)
+        for task in [make_report]:
+            task.requires(*reporting_tasks)
 
     def run(self, fastqs, fastq_screen_conf_file, out_dir,
             nthreads=None, project_dir=None, filter_fastqs_min_reads=None,
