@@ -455,15 +455,15 @@ class MultiQC(PipelineTask):
     Run MultiQC on the outputs from the pipeline
 
     Arguments:
-      out_dir (str): top-level output directory
+      analysis_dir (str): top-level analysis directory
     """
 
-    def init(self, out_dir):
+    def init(self, analysis_dir):
         self.conda("multiqc=1.35")
 
     def setup(self):
         # Set title
-        title = os.path.basename(self.args.out_dir)
+        title = os.path.basename(self.args.analysis_dir)
         # Run MultiQC
         self.add_cmd("Run MultiQC",
                      """
@@ -475,13 +475,14 @@ class MultiQC(PipelineTask):
                          fn: "*fastq_screen*.txt"
                      EOF
                      # Run MultiQC
-                     multiqc {out_dir} \\
+                     multiqc {analysis_dir} \\
                        -dd 1 \\
+                       --filename multiqc_report.html \\
                        --title "{title}" \\
-                       --outdir {out_dir} \\
+                       --outdir {analysis_dir} \\
                        --no-data-dir \\
                        --force
-                     """.format(out_dir=self.args.out_dir,
+                     """.format(analysis_dir=self.args.analysis_dir,
                                 title=title))
 
 
