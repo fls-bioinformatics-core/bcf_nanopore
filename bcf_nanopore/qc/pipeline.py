@@ -130,8 +130,9 @@ class NanoporeQC(Pipeline):
                 run_nanoplot.output.out_dir
             reporting_tasks.append(run_nanoplot)
 
-        for task in [multiqc, make_report]:
-            task.requires(*reporting_tasks)
+        if reporting_tasks:
+            for task in [multiqc, make_report]:
+                task.requires(*reporting_tasks)
 
     def run(self, fastqs, fastq_screen_conf_file, out_dir,
             nthreads=None, project_dir=None, filter_fastqs_min_reads=None,
