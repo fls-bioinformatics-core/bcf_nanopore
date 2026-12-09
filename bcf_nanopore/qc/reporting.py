@@ -74,6 +74,11 @@ def report_nanopore_qc(out_dir, project_dir=None):
                 name += "_" + bc
             qc_outputs["fastq_screen"][name] = f
 
+    # MultiQC
+    multiqc_report = os.path.join(out_dir, "multiqc_report.html")
+    if not os.path.exists(multiqc_report):
+        multiqc_report = None
+
     # Collect flowcell/barcode combinations
     fc_bc_names = set()
     for metric in ("read_counts",
@@ -150,6 +155,14 @@ def report_nanopore_qc(out_dir, project_dir=None):
 
     # Outputs to include in ZIP file
     zip_contents = []
+
+    # Include MultiQC report
+    if multiqc_report:
+        multiqc = report.add_section("MultiQC")
+        multiqc.add(
+            Link(f"MultiQC Report",
+                 os.path.relpath(multiqc_report, out_dir)))
+        zip_contents.append(multiqc_report)
 
     # Report one summary section per run
     for run in runs:
