@@ -273,15 +273,6 @@ class FastqScreen(PipelineTask):
         self.add_output("out_dir", Param(type="str"))
 
     def setup(self):
-        # Fastqs
-        if self.args.fastqs:
-            fastqs = sorted(self.args.fastqs)
-            print("Fastqs:")
-            for fq in fastqs:
-                print(f"-- {fq}")
-        else:
-            print("Nothing to do")
-            return
         # Conf file
         print(f"Conf file = {self.args.conf_file}")
         if not os.path.isfile(self.args.conf_file):
@@ -441,11 +432,12 @@ class NanoPlot(PipelineTask):
                                if "*" not in f]:
                     if not os.path.exists(output):
                         print(f"...missing Nanoplot outputs for "
-                              f"{group_name}")
+                              f"{group_name} ({len(fqs)} FASTQs)")
                         run_nanoplot = True
                         break
                 if not run_nanoplot:
-                    print(f"...outputs already present for {group_name}")
+                    print(f"...outputs already present for {group_name} "
+                          f"({len(fqs)} FASTQs)")
                     continue
                 # Run NanoPlot
                 self.add_cmd(
@@ -459,12 +451,23 @@ class NanoPlot(PipelineTask):
                         -t {threads} \\
                         --fastq {fastqs} \\
                         --raw
+                    if [ $? -ne 0 ] ; then
+                        echo ERROR Nanoplot finished with non-zero exit code >&2
+                        exit 1
+                    fi
+                    # Check outputs
+                    OUTPUTS="{nanoplot_outputs}"
+                    for output in $OUTPUTS ; do
+                        if [ ! -e "$output" ] ; then
+                            echo "ERROR missing $output" >&2
+                            exit 1
+                        fi
+                    done
                     # Make output directory
                     if [ ! -e {out_dir} ] ; then
                         mkdir -p {out_dir}
                     fi
                     # Copy outputs
-                    OUTPUTS="{nanoplot_outputs}"
                     for output in $OUTPUTS ; do
                         /bin/cp $output {out_dir}
                     done
