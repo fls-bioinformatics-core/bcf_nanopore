@@ -560,7 +560,7 @@ def fetch(project_dir, target_dir, file_types=None, dry_run=False,
 
 
 def qc(inputs, out_dir, fastq_screen_conf_file, qc_modules,
-       filter_fastqs_min_reads=None, runners=None, default_runner=None,
+       filter_fastqs_min_reads=None, max_fastqs=None, runners=None, default_runner=None,
        enable_conda=False, max_jobs=None, max_slots=None, poll_interval=None):
     """
     Run the Nanopore QC pipeline
@@ -572,6 +572,9 @@ def qc(inputs, out_dir, fastq_screen_conf_file, qc_modules,
         fastq_screen_conf_file (str): path to FastqScreen configuration file
         qc_modules (list): list of QC module names to run
         filter_fastqs_min_reads (int): minimum number of reads to filter fastqs
+        max_fastqs (int or None): maximum number of FASTQ files to process for each
+           flowcell (ignored if specific FASTQs were supplied directly; default:
+           process all FASTQs that are found)
         runners (dict): optional, dictionary of job runners; recognised runner
           IDs are: "fastq_screen", "nanoplot"
         default_runner (str): optional, default job runner (overridden by
@@ -628,10 +631,16 @@ def qc(inputs, out_dir, fastq_screen_conf_file, qc_modules,
                     if not os.path.exists(barcode_dir):
                         logger.warning(f"{barcode_dir}: not found")
                         continue
-                    for fq in os.listdir(barcode_dir):
+                    fqs = os.listdir(barcode_dir)
+                    if max_fastqs:
+                        fqs = fqs[:max_fastqs]
+                    for fq in fqs:
                         fastqs.append(os.path.join(barcode_dir, fq))
             else:
-                for fq in os.listdir(fc.fastq_pass):
+                fqs = os.listdir(fc.fastq_pass)
+                if max_fastqs:
+                    fqs = fqs[:max_fastqs]
+                for fq in fqs:
                     fastqs.append(os.path.join(fc.fastq_pass, fq))
     else:
         # Mixture of files and directories
@@ -869,6 +878,11 @@ def bcf_nanopore_main():
     qc_cmd.add_argument("-c", "--conf_file", action="store",
                         default=conf_file,
                         help=f"FastqScreen conf file (default: {conf_file})")
+    qc_cmd.add_argument("--max-fastqs", action="store",
+                        metavar="N", type=int,
+                        help=f"Only use first N FASTQs located in each flowcell "
+                        "(default: use all FASTQ files; ignored if FASTQs were "
+                        "explicitly specified on the command line)")
 
     # Process command line
     args = p.parse_args()
@@ -925,6 +939,7 @@ def bcf_nanopore_main():
         else:
             out_dir = os.path.abspath(args.out_dir)
         return qc(args.inputs, out_dir, fastq_screen_conf_file, qc_modules,
+                  max_fastqs=args.max_fastqs,
                   runners=runners, default_runner=default_runner,
                   enable_conda=settings.conda.enable_conda,
                   max_jobs=max_jobs, max_slots=max_slots, poll_interval=poll_interval)
