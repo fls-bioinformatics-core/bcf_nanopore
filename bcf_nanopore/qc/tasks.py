@@ -110,16 +110,30 @@ class MergeFastqs(PipelineTask):
                         cd $WORKDIR
                         # Get subset of reads from each Fastq
                         fastqs="{fastqs}"
+                        subset_fastqs=""
                         idx=0
                         for fq in $fastqs ; do
                            idx=$((idx+1))
                            fq_out=subset_${{idx}}.fq
                            seqtk sample -s 1234 $fq {subset} >$fq_out
+                           if [ $? -eq 0 ] ; then
+                              subset_fastqs="$subset_fastqs $fq_out"
+                           fi
                         done
                         # Merge Fastqs
-                        cat subset_*.fq | pigz >merged.fastq.gz
-                        # Copy to final location
-                        /bin/cp merged.fastq.gz {fastq_out}
+                        if [ ! -z "$subset_fastqs" ] ; then
+                           cat $subset_fastqs | pigz >merged.fastq.gz
+                           if [ $? -ne 0 ] ; then
+                              echo Failed to make $(basename {fastq_out}) >&2
+                              exit 1
+                           else
+                              # Copy to final location
+                              /bin/cp merged.fastq.gz {fastq_out}
+                           fi
+                        else
+                           echo ERROR no subsampled FASTQs from seqtk?
+                           exit 1
+                        fi
                         """.format(name=name,
                                    subset=1000,
                                    fastqs=" ".join(fqs),
