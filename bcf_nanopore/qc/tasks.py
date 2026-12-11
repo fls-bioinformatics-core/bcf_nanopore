@@ -292,6 +292,36 @@ class FastqScreen(PipelineTask):
             screen_name = str(self.args.screen_name)
         else:
             screen_name = os.path.basename(self.args.conf_file).split(".")[0]
+        # Assign basename for each FASTQ file and check for existing outputs
+        fastq_basenames = {}
+        for fastq in self.args.fastqs:
+            # Determine screen basename for FASTQ
+            fastq_basename = os.path.basename(fastq)
+            while fastq_basename.split('.')[-1] in ('fastq', 'fq', 'gz'):
+                fastq_basename = '.'.join(fastq_basename.split('.')[:-1])
+            screen_basename = "%s_screen_%s" % (fastq_basename, screen_name)
+            # Check if outputs already exist
+            outputs_exist = True
+            for ext in ("png", "txt"):
+                if not os.path.exists(os.path.join(
+                        self.args.out_dir,
+                        f"{screen_basename}.{ext}")):
+                    outputs_exist = False
+                    break
+            if outputs_exist:
+                print(f"...skipping {os.path.basename(fastq)}")
+                continue
+            # Store FASTQ basename against FASTQ name
+            fastq_basenames[fastq] = fastq_basename
+        # Get remaining FASTQS
+        fastqs = sorted(fastq_basenames.keys())
+        if fastqs:
+            print("Fastqs:")
+            for fq in fastqs:
+                print(f"-- {fq}")
+        else:
+            print("Nothing to do")
+            return
         # Aligner options
         aligner_opts = ""
         if self.args.aligner_opts is not None:
@@ -313,24 +343,9 @@ class FastqScreen(PipelineTask):
             print(f"Subset = {subset_option}")
         # Set up the FastqScreen runs for each Fastq
         for fastq in fastqs:
-            # Base name for Fastq file
-            fastq_basename = os.path.basename(fastq)
-            while fastq_basename.split('.')[-1] in ('fastq', 'fq', 'gz'):
-                fastq_basename = '.'.join(fastq_basename.split('.')[:-1])
-            # Determine base names for outputs
-            screen_basename = "%s_screen_%s" % (fastq_basename,
-                                                screen_name)
-            # Check if outputs already exist
-            outputs_exist = True
-            for ext in ("png", "txt"):
-                if not os.path.exists(os.path.join(
-                        self.args.out_dir,
-                        f"{screen_basename}.{ext}")):
-                    outputs_exist = False
-                    break
-            if outputs_exist:
-                print(f"...skipping {os.path.basename(fastq)}")
-                continue
+            # Base names for FASTQ file and screen outputs
+            fastq_basename = fastq_basenames[fastq]
+            screen_basename = f"{fastq_basename}_screen_{screen_name}"
             # Run FastqScreen
             self.add_cmd(
                 "Run FastqScreen '%s' on %s" % (screen_name,
