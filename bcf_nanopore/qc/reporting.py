@@ -12,6 +12,7 @@ from auto_process_ngs.docwriter import Document
 from auto_process_ngs.docwriter import Table
 from auto_process_ngs.docwriter import Img
 from auto_process_ngs.docwriter import Link
+from auto_process_ngs.docwriter import Para
 from auto_process_ngs.qc.plots import uscreenplot
 from auto_process_ngs.utils import ZipMaker
 
@@ -160,8 +161,8 @@ def report_nanopore_qc(out_dir, project_dir=None):
     if multiqc_report:
         multiqc = report.add_section("MultiQC")
         multiqc.add(
-            Link(f"MultiQC Report",
-                 os.path.relpath(multiqc_report, out_dir)))
+            Para(Link(f"MultiQC Report",
+                      os.path.relpath(multiqc_report, out_dir))))
         zip_contents.append(multiqc_report)
 
     # Report one summary section per run
